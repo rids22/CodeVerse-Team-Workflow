@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codeverse — Internal Hackathon Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0E1526;
+    --bg-2: #0B1120;
+    --panel: #161F36;
+    --panel-2: #1C2842;
+    --line: rgba(232,185,77,0.16);
+    --line-strong: rgba(232,185,77,0.35);
+    --gold: #E8B94D;
+    --gold-soft: rgba(232,185,77,0.14);
+    --turf: #34C77B;
+    --turf-soft: rgba(52,199,123,0.14);
+    --sky: #4FA6E8;
+    --sky-soft: rgba(79,166,232,0.14);
+    --coral: #E85C4A;
+    --coral-soft: rgba(232,92,74,0.14);
+    --muted: #8B96AC;
+    --muted-2: #5C6B87;
+    --text: #F2F4F8;
+    --disp: 'Oswald', sans-serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(232,185,77,0.06), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(79,166,232,0.05), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--gold-soft); color:var(--gold);}
+  a{color:inherit;}
+
+  /* ---------- Lane rule (signature motif) ---------- */
+  .lanes{
+    height:14px;
+    background:repeating-linear-gradient(
+      90deg,
+      var(--line-strong) 0 40px,
+      transparent 40px 56px
+    );
+    opacity:0.5;
+  }
+
+  /* ---------- Nav ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(11,17,32,0.88);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:1180px; margin:0 auto; padding:14px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    flex-wrap:wrap;
+  }
+  .nav-brand{
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:0.08em;
+    font-size:15px; font-weight:600; color:var(--gold);
+    display:flex; align-items:center; gap:8px;
+  }
+  .nav-brand .dot{width:8px;height:8px;border-radius:50%;background:var(--turf); box-shadow:0 0 8px var(--turf);}
+  .nav-links{display:flex; gap:4px; flex-wrap:wrap;}
+  .nav-links a{
+    font-family:var(--mono); font-size:11.5px; text-transform:uppercase; letter-spacing:0.05em;
+    color:var(--muted); text-decoration:none; padding:7px 11px; border-radius:6px;
+    transition:all .15s ease;
+  }
+  .nav-links a:hover{color:var(--gold); background:var(--gold-soft);}
+
+  /* ---------- Hero ---------- */
+  header.hero{
+    max-width:1180px; margin:0 auto; padding:56px 24px 40px;
+  }
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--turf); display:flex; align-items:center; gap:8px; margin-bottom:14px;
+  }
+  .eyebrow::before{content:"●"; font-size:8px;}
+  h1.project-title{
+    font-family:var(--disp); font-weight:700; text-transform:uppercase;
+    font-size:clamp(28px, 4.4vw, 50px); line-height:1.05; letter-spacing:0.01em;
+    margin:0 0 6px; max-width:20ch;
+    border-bottom:2px dashed transparent; outline:none;
+  }
+  h1.project-title:focus, h1.project-title:hover{border-bottom-color:var(--line-strong);}
+  .edit-hint{font-family:var(--mono); font-size:10.5px; color:var(--muted-2); margin:0 0 26px;}
+  .meta-row{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:34px;}
+  .chip{
+    font-family:var(--mono); font-size:12px; letter-spacing:0.02em;
+    background:var(--panel); border:1px solid var(--line); border-radius:999px;
+    padding:7px 14px; color:var(--muted); display:flex; align-items:center; gap:6px;
+  }
+  .chip b{color:var(--text); font-weight:600;}
+  .chip.phase{color:var(--gold); border-color:rgba(232,185,77,0.3);}
+
+  .scoreboard{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .score-cell{
+    background:var(--panel); padding:18px 20px;
+  }
+  .score-num{font-family:var(--mono); font-size:30px; font-weight:600; color:var(--gold); line-height:1;}
+  .score-label{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-top:6px;}
+
+  main{max-width:1180px; margin:0 auto; padding:10px 24px 100px;}
+  section{padding:56px 0; border-top:1px solid var(--line);}
+  section:first-of-type{border-top:none;}
+
+  .section-head{margin-bottom:28px;}
+  .section-eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--gold); margin-bottom:8px;
+  }
+  h2{
+    font-family:var(--disp); text-transform:uppercase; font-weight:600;
+    font-size:clamp(22px,2.6vw,30px); margin:0 0 8px; letter-spacing:0.01em;
+  }
+  .section-sub{color:var(--muted); font-size:14.5px; max-width:62ch; margin:0;}
+
+  /* ---------- Team lane cards ---------- */
+  .lineup{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px;}
+  .lane-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; position:relative; overflow:hidden;
+  }
+  .lane-card::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--lane-color,var(--gold));
+  }
+  .lane-top{display:flex; align-items:center; gap:12px; margin-bottom:12px;}
+  .lane-bib{
+    font-family:var(--mono); font-weight:600; font-size:16px;
+    width:38px; height:38px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    background:var(--lane-color,var(--gold)); color:#0E1526; flex-shrink:0;
+  }
+  .lane-name{font-family:var(--disp); font-size:17px; text-transform:uppercase; letter-spacing:0.01em;}
+  .lane-role{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:2px;}
+  .lane-leader{
+    display:inline-block; font-family:var(--mono); font-size:9.5px; letter-spacing:0.06em; text-transform:uppercase;
+    color:var(--gold); border:1px solid rgba(232,185,77,0.35); border-radius:4px; padding:1px 6px; margin-left:6px;
+  }
+  .lane-resp{font-size:13px; margin:10px 0 4px;}
+  .lane-resp .label{font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--muted-2); letter-spacing:0.05em; display:block; margin-bottom:2px;}
+  .lane-status-row{margin-top:14px; padding-top:12px; border-top:1px solid var(--line);}
+
+  /* ---------- Status / priority badges ---------- */
+  .badge{
+    font-family:var(--mono); font-size:11.5px; font-weight:500; letter-spacing:0.02em;
+    padding:5px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px;
+    border:1px solid transparent; cursor:pointer; user-select:none; white-space:nowrap;
+    transition:transform .1s ease;
+  }
+  .badge:active{transform:scale(0.96);}
+  .badge .sw{width:7px; height:7px; border-radius:50%; flex-shrink:0;}
+  .st-notstarted{background:rgba(139,150,172,0.12); color:var(--muted); border-color:rgba(139,150,172,0.25);}
+  .st-notstarted .sw{background:var(--muted-2);}
+  .st-inprogress{background:var(--gold-soft); color:var(--gold); border-color:rgba(232,185,77,0.3);}
+  .st-inprogress .sw{background:var(--gold);}
+  .st-underreview{background:var(--sky-soft); color:var(--sky); border-color:rgba(79,166,232,0.3);}
+  .st-underreview .sw{background:var(--sky);}
+  .st-completed{background:var(--turf-soft); color:var(--turf); border-color:rgba(52,199,123,0.3);}
+  .st-completed .sw{background:var(--turf);}
+  .st-blocked{background:var(--coral-soft); color:var(--coral); border-color:rgba(232,92,74,0.3);}
+  .st-blocked .sw{background:var(--coral);}
+
+  .pri{font-family:var(--mono); font-size:11px; padding:4px 9px; border-radius:5px; cursor:pointer; border:1px solid transparent;}
+  .pri-high{background:var(--coral-soft); color:var(--coral);}
+  .pri-medium{background:var(--gold-soft); color:var(--gold);}
+  .pri-low{background:rgba(139,150,172,0.12); color:var(--muted);}
+
+  .legend{display:flex; flex-wrap:wrap; gap:10px;}
+
+  /* ---------- Workstream tabs ---------- */
+  .tabs{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px;}
+  .tab{
+    font-family:var(--mono); font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em;
+    padding:8px 14px; border-radius:7px; border:1px solid var(--line); background:var(--panel);
+    color:var(--muted); cursor:pointer; transition:all .15s ease;
+  }
+  .tab.active{color:var(--gold); border-color:rgba(232,185,77,0.35); background:var(--gold-soft);}
+
+  /* ---------- Table ---------- */
+  .table-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius);}
+  table{width:100%; border-collapse:collapse; min-width:920px;}
+  thead th{
+    font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em;
+    text-align:left; color:var(--muted-2); background:var(--panel-2);
+    padding:12px 14px; border-bottom:1px solid var(--line); position:sticky; top:56px;
+  }
+  tbody td{padding:12px 14px; border-bottom:1px solid var(--line); font-size:13.5px; vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:rgba(255,255,255,0.02);}
+  td.task-cell{max-width:280px;}
+  td.notes-cell{color:var(--muted); font-size:12.5px; min-width:160px;}
+  .ws-tag{font-family:var(--mono); font-size:10.5px; color:var(--muted);}
+
+  /* ---------- Sprint / GitHub steps ---------- */
+  .steps{list-style:none; margin:0; padding:0; counter-reset:step;}
+  .steps li{
+    counter-increment:step; display:flex; gap:16px; padding:16px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .steps li:last-child{border-bottom:none;}
+  .steps li::before{
+    content:counter(step);
+    font-family:var(--mono); font-weight:600; font-size:13px;
+    width:30px; height:30px; border-radius:7px; background:var(--panel-2); border:1px solid var(--line);
+    color:var(--gold); display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .step-body b{display:block; font-size:14.5px; margin-bottom:2px;}
+  .step-body span{font-size:13px; color:var(--muted);}
+
+  /* ---------- Work log ---------- */
+  .worklog-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px;}
+  .worklog-card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px;}
+  .worklog-card h3{font-family:var(--disp); font-size:16px; text-transform:uppercase; margin:0 0 2px;}
+  .worklog-card .role-sub{font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:14px;}
+  .field{margin-bottom:12px;}
+  .field .label{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted-2); margin-bottom:4px; display:block;}
+  .field [contenteditable]{
+    background:var(--bg-2); border:1px dashed var(--line); border-radius:6px; padding:8px 10px;
+    font-size:13px; min-height:18px; outline:none; color:var(--text);
+  }
+  .field [contenteditable]:focus{border-color:var(--gold); background:rgba(232,185,77,0.04);}
+  .field [contenteditable]:empty::before{content:attr(data-ph); color:var(--muted-2);}
+
+  /* ---------- Rules ---------- */
+  .rules{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; list-style:none; margin:0; padding:0;}
+  .rules li{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px;
+    font-size:13.5px; display:flex; gap:10px; align-items:flex-start;
+  }
+  .rules li::before{content:"—"; color:var(--gold); flex-shrink:0;}
+
+  /* ---------- Workflow stepper ---------- */
+  .workflow{display:flex; overflow-x:auto; gap:0; padding-bottom:12px;}
+  .wf-stage{flex:1 0 150px; min-width:150px; position:relative; padding:0 10px;}
+  .wf-dot-row{display:flex; align-items:center;}
+  .wf-dot{width:14px; height:14px; border-radius:50%; background:var(--gold); border:3px solid var(--bg); box-shadow:0 0 0 1px var(--line-strong); flex-shrink:0;}
+  .wf-track{flex:1; height:2px; background:var(--line-strong);}
+  .wf-stage:first-child{padding-left:0;}
+  .wf-stage:last-child .wf-track{display:none;}
+  .wf-label{font-family:var(--disp); font-size:13px; text-transform:uppercase; letter-spacing:0.02em; margin:12px 0 4px;}
+  .wf-owner{font-family:var(--mono); font-size:10.5px; color:var(--muted);}
+
+  footer{max-width:1180px; margin:0 auto; padding:30px 24px 60px; color:var(--muted-2); font-family:var(--mono); font-size:11px; text-align:center;}
+
+  @media (max-width:640px){
+    thead th{position:static;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand"><span class="dot"></span> Codeverse</div>
+    <div class="nav-links">
+      <a href="#team">Lineup</a>
+      <a href="#workstreams">Workstreams</a>
+      <a href="#sprint">Sprint</a>
+      <a href="#github">GitHub</a>
+      <a href="#tracker">Tracker</a>
+      <a href="#worklog">Work Log</a>
+      <a href="#rules">Rules</a>
+      <a href="#workflow">Workflow</a>
+    </div>
+  </div>
+</nav>
+<div class="lanes"></div>
+
+<header class="hero">
+  <div class="eyebrow">Internal Hackathon · Development Phase</div>
+  <h1 class="project-title" contenteditable="true" spellcheck="false" id="projectTitle">AI-Powered Mobile Platform for Democratizing Sports Talent Assessment</h1>
+  <p class="edit-hint">↑ click the title to rename the project — it's contenteditable</p>
+  <div class="meta-row">
+    <div class="chip">Team <b>Codeverse</b></div>
+    <div class="chip">Team Leader <b>Riddhi Nagadia</b></div>
+    <div class="chip phase">● Phase: Internal Hackathon Development</div>
+  </div>
+  <div class="scoreboard" id="scoreboard"></div>
+</header>
+
+<main>
+
+  <!-- 1. TEAM STRUCTURE -->
+  <section id="team">
+    <div class="section-head">
+      <div class="section-eyebrow">01 · Starting Lineup</div>
+      <h2>Team Structure</h2>
+      <p class="section-sub">Six lanes, one race. Each member's primary and secondary responsibility, at a glance.</p>
+    </div>
+    <div class="lineup" id="lineup"></div>
+  </section>
+
+  <!-- 3. TASK WORKSTREAMS -->
+  <section id="workstreams">
+    <div class="section-head">
+      <div class="section-eyebrow">02 · Task Breakdown</div>
+      <h2>Workstreams</h2>
+      <p class="section-sub">The project is split into nine workstreams — AI/CV, Python, UI/UX, Backend, Integration, Testing, Deployment & Data Flow, Field Work, and Final Integration.</p>
+    </div>
+    <div id="workstreamBlocks"></div>
+  </section>
+
+  <!-- 4. CURRENT SPRINT -->
+  <section id="sprint">
+    <div class="section-head">
+      <div class="section-eyebrow">03 · Right Now</div>
+      <h2>Current Sprint / Immediate Focus</h2>
+      <p class="section-sub">No deadlines yet — this is the order we're tackling things in.</p>
+    </div>
+    <ol class="steps" id="sprintSteps"></ol>
+  </section>
+
+  <!-- 5. STATUS LEGEND -->
+  <section id="legend">
+    <div class="section-head">
+      <div class="section-eyebrow">04 · Reference</div>
+      <h2>Task Status System</h2>
+      <p class="section-sub">No deadlines — every task carries a status instead. Click any status badge anywhere on this page to cycle it.</p>
+    </div>
+    <div class="legend">
+      <span class="badge st-notstarted"><span class="sw"></span>Not Started</span>
+      <span class="badge st-inprogress"><span class="sw"></span>In Progress</span>
+      <span class="badge st-underreview"><span class="sw"></span>Under Review</span>
+      <span class="badge st-completed"><span class="sw"></span>Completed</span>
+      <span class="badge st-blocked"><span class="sw"></span>Blocked</span>
+    </div>
+  </section>
+
+  <!-- 6. GITHUB WORKFLOW -->
+  <section id="github">
+    <div class="section-head">
+      <div class="section-eyebrow">05 · Process</div>
+      <h2>GitHub Workflow</h2>
+      <p class="section-sub">Beginner-friendly — follow these steps for every task, every time.</p>
+    </div>
+    <ol class="steps" id="githubSteps"></ol>
+  </section>
+
+  <!-- 7. TASK TRACKER -->
+  <section id="tracker">
+    <div class="section-head">
+      <div class="section-eyebrow">06 · Live Board</div>
+      <h2>Task Tracker</h2>
+      <p class="section-sub">All project tasks in one editable table. Filter by workstream, click status or priority to update.</p>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th>Workstream</th>
+            <th>Assigned</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="trackerBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 8. WORK LOG -->
+  <section id="worklog">
+    <div class="section-head">
+      <div class="section-eyebrow">07 · Standups</div>
+      <h2>Team Member Work Log</h2>
+      <p class="section-sub">Each member keeps this current — click any dashed field to fill it in.</p>
+    </div>
+    <div class="worklog-grid" id="worklogGrid"></div>
+  </section>
+
+  <!-- 9. TEAM RULES -->
+  <section id="rules">
+    <div class="section-head">
+      <div class="section-eyebrow">08 · Ground Rules</div>
+      <h2>Team Rules</h2>
+    </div>
+    <ul class="rules" id="rulesList"></ul>
+  </section>
+
+  <!-- 10. WORKFLOW -->
+  <section id="workflow">
+    <div class="section-head">
+      <div class="section-eyebrow">09 · Big Picture</div>
+      <h2>Overall Project Workflow</h2>
+      <p class="section-sub">From research to final integration, with clear ownership at every stage.</p>
+    </div>
+    <div class="workflow" id="workflowStages"></div>
+  </section>
+
+</main>
+
+<footer>CODEVERSE — SIH INTERNAL HACKATHON DASHBOARD — CLICK STATUS/PRIORITY TO UPDATE · EDIT SOURCE FILE TO SAVE STRUCTURAL CHANGES</footer>
+
+<script>
+/* ============ DATA (edit these arrays to update the whole page) ============ */
+
+const STATUSES = ["Not Started","In Progress","Under Review","Completed","Blocked"];
+const STATUS_CLASS = {
+  "Not Started":"st-notstarted",
+  "In Progress":"st-inprogress",
+  "Under Review":"st-underreview",
+  "Completed":"st-completed",
+  "Blocked":"st-blocked"
+};
+const PRIORITIES = ["High","Medium","Low"];
+const PRI_CLASS = {High:"pri-high", Medium:"pri-medium", Low:"pri-low"};
+
+const LANE_COLORS = ["#E8B94D","#4FA6E8","#34C77B","#E85C4A","#B57EDC","#5FC7C7"];
+
+const team = [
+  {name:"Riddhi Nagadia", role:"Team Leader + Backend + UI", primary:"Backend development and UI development", secondary:"Backend integration, overall coordination and project integration", leader:true, status:"Not Started"},
+  {name:"Rani", role:"Backend Developer", primary:"Backend development", secondary:"APIs, database, data handling and integration", status:"Not Started"},
+  {name:"Shreya", role:"AI / Computer Vision", primary:"YOLO research and implementation", secondary:"MediaPipe and Computer Vision research", status:"Not Started"},
+  {name:"Ishwari", role:"Python Developer + UI Support", primary:"Python development", secondary:"UI support and MediaPipe exploration", status:"Not Started"},
+  {name:"Vaibhavi", role:"UI/UX Developer + Python Support", primary:"UI/UX development", secondary:"Second Python helper and UI/UX improvements", status:"Not Started"},
+  {name:"Fariha", role:"UI/UX Support", primary:"UI development", secondary:"UI design, implementation and testing support", status:"Not Started"},
+];
+
+let tasks = [
+  // AI / Computer Vision
+  {ws:"AI/CV", task:"Research YOLO", member:"Shreya", pri:"High", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Understand suitable YOLO models for the project", member:"Shreya", pri:"High", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Research MediaPipe", member:"Shreya + Ishwari", pri:"High", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Compare YOLO and MediaPipe", member:"Shreya", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Determine where YOLO and MediaPipe fit in the project", member:"Shreya", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Test basic detection", member:"Shreya", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Explore pose and movement analysis", member:"Shreya", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Determine the data to be extracted from user movements", member:"Shreya", pri:"High", status:"Not Started", notes:""},
+  {ws:"AI/CV", task:"Prepare the AI pipeline for integration", member:"Shreya", pri:"High", status:"Not Started", notes:""},
+
+  // Python
+  {ws:"Python", task:"Set up Python development environment", member:"Ishwari", pri:"High", status:"Not Started", notes:""},
+  {ws:"Python", task:"Develop the Python processing module", member:"Ishwari", pri:"High", status:"Not Started", notes:""},
+  {ws:"Python", task:"Implement required Python logic for data processing", member:"Ishwari", pri:"High", status:"Not Started", notes:""},
+  {ws:"Python", task:"Connect Python processing with the project pipeline", member:"Ishwari", pri:"High", status:"Not Started", notes:""},
+  {ws:"Python", task:"Debug Python implementation", member:"Ishwari + Vaibhavi", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Python", task:"Support Python integration", member:"Vaibhavi", pri:"Medium", status:"Not Started", notes:"Second Python helper"},
+
+  // UI / UX
+  {ws:"UI/UX", task:"Design the overall application UI", member:"Vaibhavi", pri:"High", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Design the home screen", member:"Vaibhavi + Fariha", pri:"High", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Create user / test selection screens", member:"Vaibhavi", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Create sports assessment screens", member:"Ishwari + Fariha", pri:"High", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Create camera / instruction interface", member:"Vaibhavi + Fariha", pri:"High", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Create performance / results screen", member:"Vaibhavi", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Design and improve application UI components", member:"Fariha", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Improve UI consistency and user experience", member:"Fariha", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Connect UI components", member:"Ishwari + Fariha", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Prepare UI for backend integration", member:"Riddhi + Ishwari", pri:"High", status:"Not Started", notes:""},
+  {ws:"UI/UX", task:"Assist with UI testing and visual fixes", member:"Fariha", pri:"Medium", status:"Not Started", notes:""},
+
+  // Backend
+  {ws:"Backend", task:"Set up backend structure", member:"Riddhi", pri:"High", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Create APIs", member:"Rani", pri:"High", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Handle requests from the frontend", member:"Rani", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Process incoming data", member:"Riddhi", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Connect backend with AI modules", member:"Riddhi + Shreya", pri:"High", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Create database structure", member:"Rani", pri:"High", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Store user and performance data", member:"Rani", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Retrieve processed results", member:"Riddhi", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Backend", task:"Test frontend-backend communication", member:"Riddhi + Rani", pri:"Medium", status:"Not Started", notes:""},
+
+  // Integration
+  {ws:"Integration", task:"Connect UI with backend", member:"Riddhi", pri:"High", status:"Not Started", notes:""},
+  {ws:"Integration", task:"Connect AI module with backend", member:"Riddhi + Shreya", pri:"High", status:"Not Started", notes:""},
+  {ws:"Integration", task:"Connect Python module with the application", member:"Ishwari + Riddhi", pri:"High", status:"Not Started", notes:""},
+  {ws:"Integration", task:"Verify complete data flow", member:"Riddhi", pri:"High", status:"Not Started", notes:""},
+  {ws:"Integration", task:"Test input → processing → output", member:"Rani + Ishwari", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Integration", task:"Identify components that fail", member:"Riddhi + Rani", pri:"High", status:"Not Started", notes:""},
+  {ws:"Integration", task:"Fix integration issues", member:"Relevant Member", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Integration", task:"Test the complete application", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+
+  // Testing
+  {ws:"Testing", task:"Functional testing", member:"Rani", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Testing", task:"AI module testing", member:"Shreya", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Testing", task:"Python module testing", member:"Ishwari + Vaibhavi", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Testing", task:"UI testing", member:"Fariha + Vaibhavi", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Testing", task:"Backend testing", member:"Rani", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Testing", task:"Integration testing", member:"Riddhi", pri:"High", status:"Not Started", notes:""},
+  {ws:"Testing", task:"Error handling testing", member:"Riddhi + Rani", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Testing", task:"Test different input scenarios", member:"Rani + Whole Team", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Testing", task:"Record bugs and issues", member:"Fariha", pri:"Low", status:"Not Started", notes:""},
+  {ws:"Testing", task:"Verify fixes", member:"Riddhi + Relevant Member", pri:"Medium", status:"Not Started", notes:""},
+
+  // Deployment & Data Flow
+  {ws:"Deployment & Data Flow", task:"Deploy the application", member:"Riddhi + Rani", pri:"High", status:"Not Started", notes:""},
+  {ws:"Deployment & Data Flow", task:"Identify components that fail during deployment", member:"Riddhi + Rani", pri:"High", status:"Not Started", notes:""},
+  {ws:"Deployment & Data Flow", task:"Verify that data is successfully received", member:"Riddhi + Rani", pri:"High", status:"Not Started", notes:""},
+  {ws:"Deployment & Data Flow", task:"Verify the complete data path", member:"Riddhi", pri:"High", status:"Not Started", notes:""},
+  {ws:"Deployment & Data Flow", task:"Process the received data", member:"Ishwari + Riddhi", pri:"High", status:"Not Started", notes:""},
+  {ws:"Deployment & Data Flow", task:"Save / store processed data", member:"Rani + Riddhi", pri:"High", status:"Not Started", notes:""},
+
+  // Field Work
+  {ws:"Field Work", task:"Plan field testing for the sports assessment", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+  {ws:"Field Work", task:"Conduct field testing with actual sports movements", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+  {ws:"Field Work", task:"Test the application in a real-world environment", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+  {ws:"Field Work", task:"Observe user movement and performance", member:"Whole Team", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Field Work", task:"Collect feedback from field testing", member:"Whole Team", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Field Work", task:"Identify issues found during field testing", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+  {ws:"Field Work", task:"Discuss field-test results and required improvements", member:"Whole Team", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Field Work", task:"Retest the application after improvements", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+
+  // Final Integration
+  {ws:"Final Integration", task:"Test the complete end-to-end workflow", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+  {ws:"Final Integration", task:"Document major issues and solutions", member:"Riddhi + Whole Team", pri:"Medium", status:"Not Started", notes:""},
+  {ws:"Final Integration", task:"Final review of all modules", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+  {ws:"Final Integration", task:"Final integration of UI, Python, AI and Backend", member:"Whole Team", pri:"High", status:"Not Started", notes:""},
+  {ws:"Final Integration", task:"Prepare final working build", member:"Riddhi + Whole Team", pri:"High", status:"Not Started", notes:""},
+];
+
+const sprintFocus = [
+  {t:"Deploy the application", o:"Riddhi / Rani"},
+  {t:"Identify which components fail during deployment", o:"Riddhi / Rani"},
+  {t:"Verify that data is successfully received", o:"Riddhi / Rani"},
+  {t:"Verify the complete data path", o:"Riddhi"},
+  {t:"Process the received data", o:"Ishwari / Riddhi"},
+  {t:"Save / store the processed data", o:"Rani / Riddhi"},
+  {t:"Test the complete workflow", o:"Whole Team"},
+  {t:"Conduct field testing with actual sports movements", o:"Whole Team"},
+  {t:"Document and fix failures", o:"Riddhi + Relevant Member"},
+];
+
+const githubSteps = [
+  {t:"Each team member works on their own branch", o:"Never work directly on someone else's branch."},
+  {t:"No one directly modifies the main branch", o:"main is always kept stable and deployable."},
+  {t:"Create a branch for the task being worked on", o:"Name it after the task, e.g. feature/home-screen."},
+  {t:"Commit changes regularly with meaningful commit messages", o:"Small, frequent commits are easier to review and undo."},
+  {t:"Push the branch to GitHub", o:"So the rest of the team can see your progress."},
+  {t:"Create a Pull Request when the work is ready", o:"This is how you ask for your work to be merged."},
+  {t:"The Team Leader reviews the Pull Request", o:"Riddhi checks the code before it goes further."},
+  {t:"If changes are required, the member updates their branch", o:"Push new commits to the same branch — the PR updates automatically."},
+  {t:"Only after approval should the work be merged into main", o:"Once approved, merge and delete the branch."},
+];
+
+const teamRules = [
+  "Communicate blockers early.",
+  "Do not duplicate another member's work without discussing it.",
+  "Keep GitHub branches organized.",
+  "Create a Pull Request for completed work.",
+  "Do not merge directly into main.",
+  "Test your work before submitting it for review.",
+  "Document important technical decisions.",
+  "Help other members when integration requires collaboration.",
+  "Keep the project structure clean.",
+  "Everyone should contribute a measurable piece of work.",
+];
+
+const workflowStages = [
+  {stage:"Research", owner:"AI/CV + Whole Team"},
+  {stage:"Design", owner:"UI/UX"},
+  {stage:"Development", owner:"Python + UI/UX + Backend"},
+  {stage:"AI Integration", owner:"AI/CV + Python + Backend"},
+  {stage:"Backend Integration", owner:"Backend + UI/UX"},
+  {stage:"Testing", owner:"Whole Team"},
+  {stage:"Field Work", owner:"Whole Team"},
+  {stage:"Final Integration", owner:"Team Leader + Whole Team"},
+];
+
+/* ============ RENDER ============ */
+
+function laneColor(i){ return LANE_COLORS[i % LANE_COLORS.length]; }
+
+function statusBadge(status, onClick){
+  const cls = STATUS_CLASS[status];
+  const btn = document.createElement('span');
+  btn.className = `badge ${cls}`;
+  btn.innerHTML = `<span class="sw"></span>${status}`;
+  btn.title = "Click to cycle status";
+  btn.onclick = onClick;
+  return btn;
+}
+function priorityBadge(pri, onClick){
+  const btn = document.createElement('span');
+  btn.className = `pri ${PRI_CLASS[pri]}`;
+  btn.textContent = pri;
+  btn.title = "Click to cycle priority";
+  btn.onclick = onClick;
+  return btn;
+}
+function cycle(arr, current){ return arr[(arr.indexOf(current)+1) % arr.length]; }
+
+/* ---- Lineup ---- */
+function renderLineup(){
+  const el = document.getElementById('lineup');
+  el.innerHTML = '';
+  team.forEach((m, i) => {
+    const card = document.createElement('div');
+    card.className = 'lane-card';
+    card.style.setProperty('--lane-color', laneColor(i));
+    card.innerHTML = `
+      <div class="lane-top">
+        <div class="lane-bib">${i+1}</div>
+        <div>
+          <div class="lane-name">${m.name}${m.leader ? '<span class="lane-leader">Lead</span>' : ''}</div>
+          <div class="lane-role">${m.role}</div>
+        </div>
+      </div>
+      <div class="lane-resp"><span class="label">Primary</span>${m.primary}</div>
+      <div class="lane-resp"><span class="label">Secondary</span>${m.secondary}</div>
+      <div class="lane-status-row"></div>
+    `;
+    const row = card.querySelector('.lane-status-row');
+    row.appendChild(statusBadge(m.status, () => {
+      m.status = cycle(STATUSES, m.status);
+      renderLineup(); renderScoreboard();
+    }));
+    el.appendChild(card);
+  });
+}
+
+/* ---- Workstream blocks ---- */
+function renderWorkstreams(){
+  const workstreamNames = ["AI/CV","Python","UI/UX","Backend","Integration","Testing","Deployment & Data Flow","Field Work","Final Integration"];
+  const wsTitles = {
+    "AI/CV":"A. AI / Computer Vision",
+    "Python":"B. Python Development",
+    "UI/UX":"C. UI / UX",
+    "Backend":"D. Backend",
+    "Integration":"E. Integration",
+    "Testing":"F. Testing",
+    "Deployment & Data Flow":"G. Deployment & Data Flow",
+    "Field Work":"H. Field Work",
+    "Final Integration":"I. Final Integration"
+  }
+  const el = document.getElementById('workstreamBlocks');
+  el.innerHTML = '';
+  workstreamNames.forEach(ws => {
+    const wrap = document.createElement('div');
+    wrap.style.marginBottom = '30px';
+    const heading = document.createElement('div');
+    heading.style.cssText = 'font-family:var(--disp);font-size:16px;text-transform:uppercase;letter-spacing:0.02em;margin-bottom:12px;color:var(--gold);';
+    heading.textContent = wsTitles[ws];
+    wrap.appendChild(heading);
+
+    const list = document.createElement('div');
+    list.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+    tasks.filter(t => t.ws === ws).forEach(t => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;';
+      const left = document.createElement('div');
+      left.style.cssText = 'font-size:13.5px;';
+      left.innerHTML = `${t.task} <span style="color:var(--muted-2);font-family:var(--mono);font-size:11px;"> — ${t.member}</span>`;
+      row.appendChild(left);
+      row.appendChild(statusBadge(t.status, () => {
+        t.status = cycle(STATUSES, t.status);
+        renderWorkstreams(); renderTracker(); renderScoreboard();
+      }));
+      list.appendChild(row);
+    });
+    wrap.appendChild(list);
+    el.appendChild(wrap);
+  });
+}
+
+/* ---- Sprint / GitHub steps ---- */
+function renderSteps(containerId, items, mapFn){
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  items.forEach(it => {
+    const li = document.createElement('li');
+    const [title, sub] = mapFn(it);
+    li.innerHTML = `<div class="step-body"><b>${title}</b><span>${sub}</span></div>`;
+    el.appendChild(li);
+  });
+}
+
+/* ---- Tracker ---- */
+let activeFilter = "All";
+function renderTabs(){
+  const filters = ["All","AI/CV","Python","UI/UX","Backend","Integration","Testing","Deployment & Data Flow","Field Work","Final Integration"];
+  const el = document.getElementById('tabs');
+  el.innerHTML = '';
+  filters.forEach(f => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (f === activeFilter ? ' active' : '');
+    btn.textContent = f;
+    btn.onclick = () => { activeFilter = f; renderTabs(); renderTracker(); };
+    el.appendChild(btn);
+  });
+}
+function renderTracker(){
+  const body = document.getElementById('trackerBody');
+  body.innerHTML = '';
+  const rows = activeFilter === "All" ? tasks : tasks.filter(t => t.ws === activeFilter);
+  rows.forEach(t => {
+    const tr = document.createElement('tr');
+    const tdTask = document.createElement('td'); tdTask.className='task-cell'; tdTask.textContent = t.task;
+    const tdWs = document.createElement('td'); tdWs.innerHTML = `<span class="ws-tag">${t.ws}</span>`;
+    const tdMember = document.createElement('td'); tdMember.textContent = t.member;
+    const tdPri = document.createElement('td');
+    const tdStatus = document.createElement('td');
+    const tdNotes = document.createElement('td'); tdNotes.className = 'notes-cell'; tdNotes.textContent = t.notes || '—';
+
+    tdPri.appendChild(priorityBadge(t.pri, () => { t.pri = cycle(PRIORITIES, t.pri); renderTracker(); }));
+    tdStatus.appendChild(statusBadge(t.status, () => { t.status = cycle(STATUSES, t.status); renderTracker(); renderWorkstreams(); renderScoreboard(); }));
+
+    tr.append(tdTask, tdWs, tdMember, tdPri, tdStatus, tdNotes);
+    body.appendChild(tr);
+  });
+}
+
+/* ---- Work log ---- */
+function renderWorklog(){
+  const el = document.getElementById('worklogGrid');
+  el.innerHTML = '';
+  team.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'worklog-card';
+    card.innerHTML = `
+      <h3>${m.name}</h3>
+      <div class="role-sub">${m.role}</div>
+      ${["Current Task","What I Completed","What I Am Working On","What Is Blocking Me","What Help I Need"].map(label => `
+        <div class="field">
+          <span class="label">${label}</span>
+          <div contenteditable="true" data-ph="Click to fill in…"></div>
+        </div>
+      `).join('')}
+    `;
+    el.appendChild(card);
+  });
+}
+
+/* ---- Rules ---- */
+function renderRules(){
+  const el = document.getElementById('rulesList');
+  el.innerHTML = '';
+  teamRules.forEach(r => {
+    const li = document.createElement('li');
+    li.textContent = r;
+    el.appendChild(li);
+  });
+}
+
+/* ---- Workflow stepper ---- */
+function renderWorkflow(){
+  const el = document.getElementById('workflowStages');
+  el.innerHTML = '';
+  workflowStages.forEach(s => {
+    const stage = document.createElement('div');
+    stage.className = 'wf-stage';
+    stage.innerHTML = `
+      <div class="wf-dot-row"><div class="wf-dot"></div><div class="wf-track"></div></div>
+      <div class="wf-label">${s.stage}</div>
+      <div class="wf-owner">${s.owner}</div>
+    `;
+    el.appendChild(stage);
+  });
+}
+
+/* ---- Scoreboard summary ---- */
+function renderScoreboard(){
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.status === "Completed").length;
+  const inProgress = tasks.filter(t => t.status === "In Progress").length;
+  const blocked = tasks.filter(t => t.status === "Blocked").length;
+  const el = document.getElementById('scoreboard');
+  el.innerHTML = `
+    <div class="score-cell"><div class="score-num">${team.length}</div><div class="score-label">Team Members</div></div>
+    <div class="score-cell"><div class="score-num">${total}</div><div class="score-label">Total Tasks</div></div>
+    <div class="score-cell"><div class="score-num">${inProgress}</div><div class="score-label">In Progress</div></div>
+    <div class="score-cell"><div class="score-num">${completed}</div><div class="score-label">Completed</div></div>
+    <div class="score-cell"><div class="score-num">${blocked}</div><div class="score-label">Blocked</div></div>
+  `;
+}
+
+/* ============ INIT ============ */
+renderLineup();
+renderWorkstreams();
+renderSteps('sprintSteps', sprintFocus, it => [it.t, `Owner: ${it.o}`]);
+renderSteps('githubSteps', githubSteps, it => [it.t, it.o]);
+renderTabs();
+renderTracker();
+renderWorklog();
+renderRules();
+renderWorkflow();
+renderScoreboard();
+</script>
+</body>
+</html>
